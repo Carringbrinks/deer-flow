@@ -1,0 +1,97 @@
+{
+  "length_profile": "focused",
+  "target_cjk_min": 150000,
+  "target_cjk_max": 200000,
+  "acceptance_ratio": 0.6,
+  "acceptance_floor_cjk": 90000,
+  "full_abstract": {
+    "min_cjk": 3000,
+    "max_cjk": 5000
+  },
+  "chapter_summary": {
+    "min_cjk": 300,
+    "max_cjk": 500
+  },
+  "chapters": [
+    {
+      "chapter": 1,
+      "title": "项目概述与需求分析",
+      "body_file": "/mnt/user-data/workspace/patent_navigation/parts/part_01_chapter01.md",
+      "body_target_min_cjk": 9000,
+      "body_target_max_cjk": 12000,
+      "body_floor_cjk": 5400
+    },
+    {
+      "chapter": 2,
+      "title": "产业发展现状与环境分析",
+      "body_file": "/mnt/user-data/workspace/patent_navigation/parts/part_02_chapter02.md",
+      "body_target_min_cjk": 12000,
+      "body_target_max_cjk": 16000,
+      "body_floor_cjk": 7200
+    },
+    {
+      "chapter": 3,
+      "title": "全球专利态势分析",
+      "body_file": "/mnt/user-data/workspace/patent_navigation/parts/part_03_chapter03.md",
+      "body_target_min_cjk": 21000,
+      "body_target_max_cjk": 27000,
+      "body_floor_cjk": 12600
+    },
+    {
+      "chapter": 4,
+      "title": "中国专利竞争分析",
+      "body_file": "/mnt/user-data/workspace/patent_navigation/parts/part_04_chapter04.md",
+      "body_target_min_cjk": 18000,
+      "body_target_max_cjk": 23000,
+      "body_floor_cjk": 10800
+    },
+    {
+      "chapter": 5,
+      "title": "关键技术子领域深度分析",
+      "body_file": "/mnt/user-data/workspace/patent_navigation/parts/part_05_chapter05.md",
+      "body_target_min_cjk": 24000,
+      "body_target_max_cjk": 30000,
+      "body_floor_cjk": 14400
+    },
+    {
+      "chapter": 6,
+      "title": "区域创新布局与定位分析",
+      "body_file": "/mnt/user-data/workspace/patent_navigation/parts/part_06_chapter06.md",
+      "body_target_min_cjk": 18000,
+      "body_target_max_cjk": 23000,
+      "body_floor_cjk": 10800
+    },
+    {
+      "chapter": 7,
+      "title": "重点创新主体对标分析",
+      "body_file": "/mnt/user-data/workspace/patent_navigation/parts/part_07_chapter07.md",
+      "body_target_min_cjk": 15000,
+      "body_target_max_cjk": 19000,
+      "body_floor_cjk": 9000
+    },
+    {
+      "chapter": 8,
+      "title": "竞争力匹配度与风险预警",
+      "body_file": "/mnt/user-data/workspace/patent_navigation/parts/part_08_chapter08.md",
+      "body_target_min_cjk": 12000,
+      "body_target_max_cjk": 16000,
+      "body_floor_cjk": 7200
+    },
+    {
+      "chapter": 9,
+      "title": "机会赛道与方向识别",
+      "body_file": "/mnt/user-data/workspace/patent_navigation/parts/part_09_chapter09.md",
+      "body_target_min_cjk": 9000,
+      "body_target_max_cjk": 12000,
+      "body_floor_cjk": 5400
+    },
+    {
+      "chapter": 10,
+      "title": "对策建议与实施路径",
+      "body_file": "/mnt/user-data/workspace/patent_navigation/parts/part_10_chapter10.md",
+      "body_target_min_cjk": 12000,
+      "body_target_max_cjk": 16000,
+      "body_floor_cjk": 7200
+    }
+  ]
+}

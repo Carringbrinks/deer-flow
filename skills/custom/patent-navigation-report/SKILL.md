@@ -1,18 +1,20 @@
 ---
 name: patent-navigation-report
-description: 撰写专业级专利导航报告（Patent Navigation Report），面向特定行业与区域。本技能深度融合《专利导航指南》（GB/T 39551—2020）系列国家标准，采用**模块化架构**从 `domain_knowledge/` 加载领域专属子模块，实现行业定制化分析。当用户请求撰写、生成、起草专利导航报告、专利景观分析、专利战略报告或政府/企业专利情报报告时触发。也适用于专利分析、技术专利布局、行业专利竞争情报、专利战略决策等场景。触发词：“专利导航”、“patent navigation”、“专利景观”、“patent landscape”，或任何要求分析专利数据以支持战略决策的请求。
+description: 撰写专业级专利导航报告（Patent Navigation Report），面向特定行业与区域，按领域模块组织专利、产业、区域和主体分析。当用户请求撰写、生成、起草专利导航报告、专利景观分析、专利战略报告或政府/企业专利情报报告时触发。也适用于专利分析、技术专利布局、行业专利竞争情报、专利战略决策等场景。触发词：“专利导航”、“patent navigation”、“专利景观”、“patent landscape”，或任何要求分析专利数据以支持战略决策的请求。
 ---
 
 # 专利导航报告 — 模块化框架
 
-本技能提供严格遵循《专利导航指南》（GB/T 39551）系列国家标准的专业级专利导航报告**模块化生成框架**。核心框架编码了从项目启动、实施到成果产出的全生命周期规范。领域专属知识将从 `domain_knowledge/` 下的子模块动态加载。
+本技能提供从项目启动、逐章检索、写作、图表生成到交付验收的模块化流程。分析方法在内部按 GB/T 39551 系列标准组织；最终正文只写分析内容和结论，不解释方法所依据的标准，也不出现“按标准”“本章采用某框架”等提示词痕迹。领域知识从 `/data2/deer-flow/skills/custom/patent-navigation-report/domain_knowledge/` 下的子模块动态加载。
 
-本框架深度融合 **GB/T 39551.1-2020《总则》** 的核心要求：以专利数据为核心，深度融合产业、科技、经济等多维数据资源，全景式分析区域发展定位、产业竞争格局、企业经营决策和技术创新方向，最终服务于创新资源的有效配置和决策精准度的提升。
+**路径硬约束**：本技能涉及的所有文件创建、读取、写入、图片链接、JSON 登记和合并操作必须使用绝对路径。正文图片必须使用 `/mnt/user-data/workspace/patent_navigation/assets/charts/` 下的绝对路径；相对路径、裸文件名、`http(s)` 图片链接和过程目录图片链接均由验收器阻断。
+
+报告以专利数据为核心，融合产业、科技、经济等数据，服务区域或主体的竞争定位与技术方向判断。标准、方法论和检索控制只约束内部工作，不进入面向读者的正文。
 
 ## 架构
 
 ```
-patent-navigation-report/
+/data2/deer-flow/skills/custom/patent-navigation-report/
 ├── SKILL.md                          ← 你在这里（主框架）
 ├── template/
 │   └── report_template.md            ← 通用报告模板
@@ -23,33 +25,42 @@ patent-navigation-report/
 ├── plotting/
 │   └── chart_specification.md        ← 图表类型、格式和配色方案
 ├── references/
-│   └── search_strategy_template.md   ← 数据库来源与检索式单表模板
+│   ├── search_strategy_template.md   ← 检索记录模板
+│   └── writing_budget_template.json  ← 60%验收门槛与章节预算模板
 ├── merge_md/
 │   └── merge_protocol.md             ← 合并协议与最终交付文件生成规范
-├── domain_knowledge/
-│   ├── carbon-fiber/                 ← 碳纤维领域子模块
-│   │   ├── domain_knowledge.md       ← 行业术语、IPC、企业、区域
-│   │   ├── methodology.md            ← 领域专属分析框架
-│   │   └── report_outline.md         ← 领域专属章节大纲
-│   └── industrial-textiles/          ← 产业用纺织品领域子模块
-│       ├── domain_knowledge.md
-│       ├── methodology.md
-│       └── report_outline.md
+├── scripts/
+│   ├── check_writing_budget.py       ← 章节级篇幅门禁
+│   ├── search_strategy_io.py         ← 检索 JSON 与 Excel 双表读写
+│   ├── build_search_strategy_xlsx.py ← 从 search_log.json 生成检索 Excel
+│   ├── markdown_tables.py            ← 验收时的 Markdown 表格解析
+│   ├── render_fishbone.py            ← 从结构化 JSON 绘制标准鱼骨图
+│   ├── render_chart_reference.py     ← 从单一manifest生成唯一图表引用块
+│   └── validate_report_package.py    ← 内容、资源和交付验收
+└── domain_knowledge/
+    ├── carbon-fiber/                 ← 碳纤维领域子模块
+    │   ├── domain_knowledge.md       ← 行业术语、IPC、企业、区域
+    │   ├── methodology.md            ← 领域专属分析框架
+    │   └── report_outline.md         ← 领域专属章节大纲
+    └── industrial-textiles/          ← 产业用纺织品领域子模块
+        ├── domain_knowledge.md
+        ├── methodology.md
+        └── report_outline.md
 ```
 
 ## 渐进式加载协议
 
-1.  **阅读本 SKILL.md** — 掌握融合了国标的核心工作流、专利导航模型与通用规范。
-2.  **加载领域模块** — 阅读 `domain_knowledge/{domain}/domain_knowledge.md` 获取行业背景、关键技术与核心竞合主体。
-3.  **加载领域方法论** — 阅读 `domain_knowledge/{domain}/methodology.md` 获取领域专属的产业链分解与分析框架。
-4.  **加载领域大纲** — 阅读 `domain_knowledge/{domain}/report_outline.md` 获取定制化的章节与重点内容布局,内容为空按照通用模板布局。
-5.  **开始检索前加载检索记录模板** — 阅读 `references/search_strategy_template.md`，将主要数据库/来源、检索用途和检索式写入同一个 Markdown 表格。
+1.  **阅读本 SKILL.md** — 掌握工作流、专利导航模型与写作边界。
+2.  **加载领域模块** — 阅读 `/data2/deer-flow/skills/custom/patent-navigation-report/domain_knowledge/{domain}/domain_knowledge.md` 获取行业背景、关键技术与核心竞合主体。
+3.  **加载领域方法论** — 阅读 `/data2/deer-flow/skills/custom/patent-navigation-report/domain_knowledge/{domain}/methodology.md` 获取领域专属的产业链分解与分析框架。
+4.  **加载领域大纲** — 阅读 `/data2/deer-flow/skills/custom/patent-navigation-report/domain_knowledge/{domain}/report_outline.md` 获取定制化的章节与重点内容布局，内容为空时按照通用模板布局。
+5.  **开始逐章写作前加载检索记录模板** — 阅读 `/data2/deer-flow/skills/custom/patent-navigation-report/references/search_strategy_template.md`。每章先检索并登记，再写正文；检索记录、专利清单和图表来源是验收条件。
 6.  **按需加载**：
-    *   `template/report_template.md` — 通用模板，在没有特定领域大纲或者领域大纲文件为空时作为后备框架。
-    *   `methodology/general_methodology.md` — 通用方法论，用于补充领域专属方法论中未尽的通用分析范式。
-    *   `writing_style/guidelines.md` — 遵循决策支持导向的写作规范与表达要求。
-    *   `plotting/chart_specification.md` — 标准化图表绘制与配色方案。
-    *   `merge_md/merge_protocol.md` — 报告最终整合的合并协议（执行第3步时必须加载）。
+    *   `/data2/deer-flow/skills/custom/patent-navigation-report/template/report_template.md` — 通用模板，在没有特定领域大纲或者领域大纲文件为空时作为后备框架。
+    *   `/data2/deer-flow/skills/custom/patent-navigation-report/methodology/general_methodology.md` — 通用方法论，用于补充领域专属方法论中未尽的通用分析范式。
+    *   `/data2/deer-flow/skills/custom/patent-navigation-report/writing_style/guidelines.md` — 遵循决策支持导向的写作规范与表达要求。
+    *   `/data2/deer-flow/skills/custom/patent-navigation-report/plotting/chart_specification.md` — 标准化图表绘制、单一配置源、JSON 数据与配色方案。
+    *   `/data2/deer-flow/skills/custom/patent-navigation-report/merge_md/merge_protocol.md` — 报告最终整合、Excel 生成和交付验收协议（执行第3步时必须加载）。
 
 ## 可用领域模块
 
@@ -57,10 +68,10 @@ patent-navigation-report/
 
 | 领域 | 路径 | 覆盖范围 |
 |------|------|----------|
-| 碳纤维 | `domain_knowledge/carbon-fiber/` | PAN基碳纤维、复合材料、纺织融合 |
-| 产业用纺织品（高端面料） | `domain_knowledge/industrial-textiles/` | 战略新材料、医疗卫生、生态环保三大子领域 |
+| 碳纤维 | `/data2/deer-flow/skills/custom/patent-navigation-report/domain_knowledge/carbon-fiber/` | PAN基碳纤维、复合材料、纺织融合 |
+| 产业用纺织品（高端面料） | `/data2/deer-flow/skills/custom/patent-navigation-report/domain_knowledge/industrial-textiles/` | 战略新材料、医疗卫生、生态环保三大子领域 |
 
-添加新领域：在 `domain_knowledge/` 下创建子文件夹，包含三个必需文件（`domain_knowledge.md`、`methodology.md`、`report_outline.md`）。
+添加新领域：在 `/data2/deer-flow/skills/custom/patent-navigation-report/domain_knowledge/` 下创建子文件夹，包含三个必需文件（`domain_knowledge.md`、`methodology.md`、`report_outline.md`）。
 
 ## 核心原则
 
@@ -69,13 +80,18 @@ patent-navigation-report/
 *   **数据锚定**：与具体的定量证据（专利族数量、增长率、集中度等）紧密挂钩。
 *   **因果解释**：不仅展示数据趋势，更要深入解释其背后的技术、市场或政策动因。
 *   **战略可执行**：分析结论必须与具体、可落地的“导航”建议相连接（如产业布局结构优化路径、企业整合引进培育路径等）。
-*   **多层级透视**：严格遵循**全球 → 国家 → 区域 → 地方**的四级递进分析逻辑。
+*   **多层级透视**：按**全球 → 国家 → 区域 → 地方**组织分析，但正文直接呈现实质性比较，不解释层级要求的出处。
 *   **多维数据融合**：以专利数据为核心，深度融合产业、科技、经济、法律、政策等信息资源。
-*   **过程规范**：严格遵循“信息采集 → 数据处理 → 专利导航分析”的实施流程。
-*   **检索可复核**：每份报告用一份 `search_strategy.md` 保存检索记录，核心内容为一个 Markdown 表格；每行至少包含数据库/检索源、检索用途、检索式或筛选条件，可附带范围/时间和结果备注。
-*   **五类图默认生成**：产业链鱼骨图、产业区域分布图、重大项目分布图、重点企业（人才）分布图和产品品牌分布图是每篇专利导航报告的默认必备图，并优先于常规统计图完成。只有在检索后确认确实没有数据支撑时，才可省略对应图，不得因绘图麻烦或常规图表已足够而跳过。
-*   **逻辑严密**：遵循各类型专利导航的分析模型。例如，产业规划类遵循“方向—定位—路径”模型；区域规划类遵循“竞争力—匹配度”模型。
+*   **过程规范**：按“信息采集 → 数据处理 → 专利导航分析”执行。
+*   **检索强制留痕**：每章先检索；所有 Web Search、智慧芽 MCP 或其他数据库查询，以及实际纳入分析的专利，都必须写入 `/mnt/user-data/workspace/patent_navigation/search_log.json`，再生成 `/mnt/user-data/outputs/search_strategy.xlsx`。工作簿固定包含“检索策略”“专利清单”两个工作表。
+*   **五类图最高优先级但非必需**：产业链鱼骨图、产业区域分布图、重大项目分布图、重点企业（人才）分布图和产品品牌分布图是布局图的优先候选。当正文分析需要且存在可追溯数据时，按最高优先级生成；没有数据支撑时不生成，不得虚构。
+*   **图表单一配置源**：每张图的编号、标题、图片绝对路径、JSON 绝对路径、数据来源统一登记在 `/mnt/user-data/workspace/patent_navigation/assets/data/report_manifest.json`。正文只允许一个空 alt 图片引用加一条带数据来源的题注，不得在图片 alt 中重复标题。
+*   **绘图数据可复现**：绘图数据统一保存为 JSON，并通过 `report_manifest.json` 登记图片与 JSON 的对应关系；不要求另存 CSV。
+*   **正文无引用链接**：所有专利导航报告的正文、摘要和图下解释都不出现 `[citation:...]`、参考链接或脚注链接。来源继续登记在检索台账、图表 JSON 和章末参考文献中；最终 `/mnt/user-data/outputs/refs.md` 作为独立来源清单保留。
+*   **绝对路径**：所有文件操作和资源链接必须使用绝对路径；正文图片必须指向 `/mnt/user-data/workspace/patent_navigation/assets/charts/`，不得使用相对路径。
+*   **逻辑严密**：分析应形成“证据 → 判断 → 导航含义”的闭环；不在正文解释所使用模型的名称或理论出处。
 *   **成果可用**：提供结论清晰、建议可操作的分析报告与数据集。
+*   **报告内容纯净**：最终报告只呈现报告标题、摘要、正文和参考文献。生成步骤、文件路径、提示词、校验日志、交付说明、标准合规说明和方法论自述不得进入正式报告。
 
 报告遵循**四段式架构**：
 
@@ -107,11 +123,13 @@ patent-navigation-report/
 8.  **报告篇幅**：综合型（~25万字）还是聚焦型（~15-20万字）。
 9.  **数据截止日期**（系统或需求文档给出）：统计/检索数据新鲜度时点。优先采用需求文档明确指定的「数据截止日期」；未指定时使用上下文 `<current_date>`（生成当日）。与第 7 条「时间范围」严格区分，不得用分析窗口终点、固定年中日或规范中的静态年份示例冒充截止日。
 10. **其他特殊要求**（可选）：用户对报告格式、侧重点、输出方式等的额外说明。
-11. **五类图要求**（默认必备）：产业链鱼骨图、产业区域分布图、重大项目分布图、重点企业（人才）分布图和产品品牌分布图默认全部生成；仅某一类图确实没有数据支撑时，才可省略该类图。
+11. **五类优先布局图**：产业链鱼骨图、产业区域分布图、重大项目分布图、重点企业（人才）分布图和产品品牌分布图是优先候选，不是默认必选数量。正文需要且数据可得时优先考虑；没有数据时不生成。
 
 **⚠️ 重要判断逻辑：**
 - **如果用户已上传或提供了需求文档（.md）**：直接解析文档内容，提取上述各项需求信息，进入第1步。无需再次向用户逐项确认。
 - **如果用户未提供需求文档**：主动向用户确认上述信息，待用户明确回复后再进入第1步。不得在需求未明确的情况下直接开始撰写。
+
+**篇幅预算硬约束**：开始正文写作前必须创建 `/mnt/user-data/workspace/patent_navigation/writing_budget.json`。用户要求“15—20万字”时，目标下限取 150,000 中文字符、上限取 200,000，验收下限为目标下限的 60%，即 90,000 中文字符；综合型目标下限为 250,000 时，验收下限为 150,000。各章目标下限合计不得低于报告目标下限，各章门槛按该章目标下限的 60% 计算。章节和摘要预算使用 `/data2/deer-flow/skills/custom/patent-navigation-report/references/writing_budget_template.json` 的结构。
 
 **领域模块选择：**
 根据第0步确认的目标领域，加载对应的领域知识文件，为精准的信息采集和分析提供支撑。
@@ -119,45 +137,67 @@ patent-navigation-report/
 ### 第1步：加载领域模块
 
 根据目标领域，加载对应的领域知识模块：
-```
-domain_knowledge/{domain_name}/domain_knowledge.md
-domain_knowledge/{domain_name}/methodology.md
-domain_knowledge/{domain_name}/report_outline.md
+```text
+/data2/deer-flow/skills/custom/patent-navigation-report/domain_knowledge/{domain_name}/domain_knowledge.md
+/data2/deer-flow/skills/custom/patent-navigation-report/domain_knowledge/{domain_name}/methodology.md
+/data2/deer-flow/skills/custom/patent-navigation-report/domain_knowledge/{domain_name}/report_outline.md
 ```
 
-### 第1.5步：建立检索表格并规划五类图
+### 第1.5步：前期调研、章节框架与候选图表规划
 
-在逐章写作前完成主要检索，避免各章重复检索和口径漂移。
+先进行有限的前期调研，目的是确定章节框架、核心问题、证据需求和候选图表，不在这一阶段完成全文所有检索，也不生成实际图表。
+
+#### 1.5.0 前期调研与章节框架
+
+1. 读取需求文档，明确目标领域、导航类型、地理范围、分析窗口、数据截止日期、报告用途和篇幅。
+2. 使用领域知识、政策概况、行业资料、代表性专利和已有数据，判断各章节是否具备可分析的数据基础。
+3. 形成章节框架，逐章写明：本章要回答的核心问题、需要的证据、主要分析对象和预期结论类型。
+4. 为各章列出候选图表及其所需数据，不要求在本阶段把候选图全部生成。
+5. 前期调研只求足以确定框架和证据需求，不做后续章节未必使用的全面检索。
 
 #### 1.5.1 创建构建目录
 
-```
-/mnt/user-data/workspace/patent_navigation/
-├── parts/                      ← 逐章生成产物
-├── assets/
-│   ├── charts/                 ← 图表图片文件（PNG / SVG）
-│   └── data/                   ← 检索结果与绘图原始数据（CSV / JSON）
-├── merged/                     ← 合并中间产物
-└── final/
-    └── search_strategy.md      ← 唯一的检索记录文件，正文为一个表格
-```
+目录结构以 `/data2/deer-flow/skills/custom/patent-navigation-report/merge_md/merge_protocol.md` 为准。
 
 **⚠️ 路径强制约定**：过程和资产路径统一使用 `/mnt/user-data/workspace/patent_navigation/` 绝对路径；正文图片链接统一指向 `/mnt/user-data/workspace/patent_navigation/assets/charts/`。`/mnt/user-data/outputs/` 仅在最终阶段接收交付文件，不得放入过程目录。
 
-#### 1.5.2 用单个表格保存检索记录
+#### 1.5.2 创建写作预算
 
-1. 读取 `references/search_strategy_template.md`，建立 `/mnt/user-data/workspace/patent_navigation/final/search_strategy.md`。
-2. 每行记录一个数据库、一个检索主题或一项辅助数据检索。
-3. 表格建议列为：序号、数据类型、数据库/检索源、检索主题/用途、检索式或筛选条件、范围/时间、结果/备注。可根据实际来源增减附加信息。
-4. 专利检索式保留数据库实际执行的原文；检索结果无法取得时，相应数量写“—”。辅助项目、企业、人才、品牌和区域数据也可在同一表格中列行。
-5. 不需要为每条检索另写验证章节或复核章节；必要说明放在“备注”列。
-6. 不得记录账号、密码、API 密钥或 Cookie。第三章可概括检索思路，并引用该表格文件。
+1. 读取 `/data2/deer-flow/skills/custom/patent-navigation-report/references/writing_budget_template.json`。
+2. 创建 `/mnt/user-data/workspace/patent_navigation/writing_budget.json`。
+3. 按章节重要性分配目标下限，核心专利分析章高于绪论和结论章；各章目标下限合计不得低于报告目标下限。
+4. 每章 `body_floor_cjk` 必须等于该章 `body_target_min_cjk` 的 60%。
+5. `acceptance_ratio` 固定为 `0.6`，`full_abstract` 固定为 3000—5000 中文字符，`chapter_summary` 固定为 300—500 中文字符。
+6. 每章写完正文后运行：
 
-#### 1.5.3 规划五类默认必备图
+```bash
+python3 /data2/deer-flow/skills/custom/patent-navigation-report/scripts/check_writing_budget.py \
+  --budget-file /mnt/user-data/workspace/patent_navigation/writing_budget.json \
+  --chapter <章号>
+```
 
-下列五类图默认全部生成，并优先于趋势图、排名图、网络图等常规图表。只有在完成检索后确认某类图确实没有数据支撑时，才可省略该类图；不得以报告类型不匹配、绘图工作量大或已有其他图表为由省略。
+未达到该章门槛时不得进入图表和摘要环节，必须先补足实质分析并重新运行检查。
 
-| 默认必备图 | 最低数据要求 | 典型用途 |
+#### 1.5.3 初始化检索记录
+
+1. 读取 `/data2/deer-flow/skills/custom/patent-navigation-report/references/search_strategy_template.md`。
+2. 创建 `/mnt/user-data/workspace/patent_navigation/search_log.json`，设置全文唯一的 `data_cutoff`、`analysis_window`、空 `searches` 和空 `patents`。
+3. 每章正文开始前，至少追加一条该章检索记录；每个专利数据图表必须引用对应检索 ID。
+4. 最终由 `search_log.json` 生成 `/mnt/user-data/outputs/search_strategy.xlsx`，不得手工另造工作簿。
+5. 不得记录账号、密码、API 密钥或 Cookie。
+
+#### 1.5.3.1 分章文件与全文摘要来源
+
+- `/mnt/user-data/workspace/patent_navigation/parts/` 只允许逐章三件套：`part_XX_chapterXX.md`、`part_XX_chapterXX_refs.md`、`part_XX_chapterXX_abstract.md`。
+- 不得创建 `part_00_abstract.md`、全局摘要副本或其他非分章文件。
+- 全文摘要只能从各章 `part_XX_chapterXX_abstract.md` 汇总到 `/mnt/user-data/workspace/patent_navigation/merged/abstracts.md`，再同步到 `/mnt/user-data/workspace/patent_navigation/final/abstract.md`。
+- `/mnt/user-data/workspace/patent_navigation/final/abstract.md` 必须包含报告标题和 `# 摘要`，并写入 `/mnt/user-data/workspace/patent_navigation/final/report.md`。
+
+#### 1.5.4 规划五类优先布局图候选
+
+下列五类图是布局图中的最高优先级候选，但不是每篇报告必须全部存在的固定图表。只有在正文分析需要且数据可支撑时，才在本章正文完成后生成；没有数据时不生成，也不建立占位。
+
+| 优先布局图 | 最低数据要求 | 典型用途 |
 |---|---|---|
 | 产业链鱼骨图 | 上中下游节点，以及与节点相关的技术、产品、主体或项目关系 | 识别强链、弱链、断链和创新卡点 |
 | 产业区域分布图 | 可归集到国家、省或市的专利、企业、产业或创新资源数据 | 判断创新与产业空间集聚 |
@@ -165,130 +205,135 @@ domain_knowledge/{domain_name}/report_outline.md
 | 重点企业（人才）分布图 | 企业、机构或公开人才及其区域/来源信息 | 判断主体集聚、人才供给与协同生态 |
 | 产品品牌分布图 | 产品类别，以及与品牌、企业、技术或应用的对应关系 | 判断产品赛道、品牌和专利支撑 |
 
-若检索结果确有数据，必须绘制对应图。若某类图确实没有数据支撑，可在检索表的“结果/备注”列简述原因，不得虚构坐标、主体、品牌关系或项目数据。
+图表选择发生在每章正文完成之后。某类图若与本章分析问题相关且检索结果确有数据，应优先于普通统计图；若没有数据支撑，则不生成，不得虚构坐标、主体、品牌关系或项目数据。
 
 ### 第2步：增量生成正文（先正文，后摘要）
 
-**核心原则：建立检索表格与五类必备图清单 → 逐章生成正文 → 优先生成五类图及本章其他图表 → 提取本章参考文献 → 生成本章摘要。严禁跨越章节步骤。**
+**核心原则：前期调研确定章节框架与证据需求 → 每章定向检索并同步登记 → 完成本章正文 → 根据正文实际内容确定并生成图表 → 提取参考文献 → 生成本章摘要。严禁在全文写作前一次性检索全部数据或提前生成整篇图表。**
 
-### 2.1 章节生成标准化循环（A-B-C-D 流程）
+### 2.1 章节生成标准化循环（A-B-C-D-E 流程）
 
-对于第1章至最后一章，每一章的生成必须严格遵循以下四个连续步骤：
+对于第1章至最后一章，每一章必须按以下顺序完成：
 
-#### **步骤 A：生成本章正文内容**
-*   **指令下达**：仅向大模型发送本章的生成指令。
-*   **⚠️ 标题层级强约束（一级标题起步）**：本章正文的 Markdown 标题必须从一级标题开始，严禁从二级或更低层级开始。具体规则如下：
-    *   **章节标题**（如"第一章 项目概述与需求分析"）必须使用一级标题 `# `。
-    *   **节标题**（如"1.1 项目背景"）必须使用二级标题 `## `。
-    *   **子节标题**（如"1.1.1 XXX"或"6.X.1 技术边界与全景"）必须使用三级标题 `### `。
-    *   **严禁**章节标题使用 `## ` 或以任何其他非 `# ` 的层级开头。
-    *   **严禁**跳级使用标题（如从 `# ` 直接跳到 `### `，中间跳过 `## `）。
-    *   *正确示例：`# 第三章 数据来源与研究方法` → `## 3.1 专利数据来源` → `### 3.1.1 检索数据库`*
-    *   *错误示例：`## 第三章 数据来源与研究方法`（章节标题从二级开始，禁止）*
-*   **五类图占位**：除非检索确认该类图没有数据支撑，本章必须为产业链、区域、项目、企业/人才和产品品牌分布图放置对应图片占位符。
-*   **图表占位**：在正文中需要插入图表的位置，直接生成标准化的 Markdown 图片语法。路径必须使用以 `/mnt/user-data/workspace/patent_navigation/assets/charts/` 开头的**绝对路径**。严禁使用相对路径（如 `assets/charts/xxx.png`）或缺少 `/mnt/user-data/` 前缀的路径。
-    *   *正确示例：`![图3-1 全球碳纤维专利申请量趋势](/mnt/user-data/workspace/patent_navigation/assets/charts/fig_3_1_patent_trend.png)`*
-    *   *错误示例：`![图3-1 全球碳纤维专利申请量趋势](outputs/assets/charts/fig_3_1_patent_trend.png)`（相对路径，禁止）*
-*   **文献内联**：引用文献时直接在正文中打上标记 `[citation:文献名称](URL)`。
-*   **保存文件**：将生成的正文以绝对路径保存，文件命名格式为 `part_XX_chapterXX.md`（例如：`/mnt/user-data/workspace/patent_navigation/parts/part_01_chapter01.md`）。
+#### **步骤 A：执行本章定向检索并登记**
+*   **A0. 确定本章检索问题**：根据本章要回答的专利态势、区域、主体、技术或政策问题，确定最小必要检索范围。结论性章节可直接引用前章结果。
+*   **A1. 先查现成数据**：产业规模、增速、政策、企业营收、市场份额等使用 Web Search 优先寻找权威公开统计，保留来源、年份和统计范围。
+*   **A2. 使用专利数据**：专利检索、区域或技术分支统计以及公开资料缺失的数据，使用 `patsnap-search_*` MCP。常用工具为 `patsnap-search_search_patent`、`patsnap-search_field_analysis` 和 `patsnap-search_fetch_patent`。
+*   **A3. 强制登记**：将实际查询、完整关键词或语义查询、筛选参数、地域、时间范围、命中数、纳入数、对应正文/图表和检索时间追加到 `search_log.json`。每件实际纳入分析的专利都要进入 `patents`。
+*   **A4. 数据不足处理**：公开统计缺失时，基于智慧芽检索结果自行统计并在检索记录中写明口径；仍无法取得的数据不得编造。
 
-#### **步骤 B：生成本章配套图表（正文完成后立即执行，强制不可跳过）**
+#### **步骤 B：完成本章正文**
+*   **B0. 正文优先**：先基于本章检索证据完成完整分析正文，不先生成图表，也不建立五类图占位。
+*   **B1. 标题层级**：章节标题使用 `# 第X章`，节标题使用 `## X.Y`，子节使用 `### X.Y.Z`，不得跳级或使用四级标题。
+*   **B2. 正文无引用**：正文、摘要和图下解释不得出现 `[citation:...]`、参考链接、脚注链接或其他内联来源链接。来源写入检索台账、图表 JSON 和章末参考文献。
+*   **B3. 内容边界**：只写主题分析，不写检索流程、图表生成步骤、报告结构、交付说明、标准合规说明或方法论自述。
+*   **B4. 章节分隔**：一级章节标题前后保留空行。
+*   **B5. 保存正文**：保存为绝对路径 `/mnt/user-data/workspace/patent_navigation/parts/part_XX_chapterXX.md`。此时正文中的分析观点、关键数据、比较关系和结论应已确定。
+*   **B6. 章节预算门禁**：运行 `/data2/deer-flow/skills/custom/patent-navigation-report/scripts/check_writing_budget.py` 检查本章。低于该章预算门槛时必须补写实质内容并重新检查，不得进入步骤 C。
+*   **B7. 本章小结**：每章正文末尾统一设置 `## 本章小结`，概括本章核心发现、数据结论和导航含义。
 
-⚠️ **本步骤为强制步骤，严禁跳过。未完成本步骤前，不得进入步骤 C。**
+#### **步骤 C：根据正文确定并生成本章图表**
 
-*   **B0. 五类图优先**：先完成产业链鱼骨图、产业区域分布图、重大项目分布图、重点企业（人才）分布图和产品品牌分布图；只有检索确认某类图无数据支撑时才可省略，之后生成常规分析图。
-*   **B1. 占位符提取**：扫描刚刚生成的正文 Markdown 文件（`part_XX_chapterXX.md`），提取所有 `![图X-X...](...)` 和 `![表X-X...](...)` 占位符。将提取到的占位符整理成清单，明确每个图表的编号（如 `图1-1`、`表2-3`）和目标文件路径。
-*   **B2. 占位符校验**：逐一校验提取到的占位符中的图片路径是否为以 `/mnt/user-data/workspace/patent_navigation/assets/charts/` 开头的**绝对路径**。如发现相对路径或缺少前缀，立即修正正文文件中的路径。
-*   **B3. 数据准备**：为清单中的每一个图表准备绘图原始数据。数据必须来源于真实的专利检索结果、可追溯的产业/项目/企业/人才/品牌资料或分析计算，严禁凭空编造。原始数据必须以**绝对路径**保存：
-    *   CSV 格式保存至 `/mnt/user-data/workspace/patent_navigation/assets/data/data_X_X_name.csv`
-    *   JSON 格式保存至 `/mnt/user-data/workspace/patent_navigation/assets/data/data_X_X_name.json`
-*   **B4. 图表逐一生成（逐个执行，不得批量跳过）**：
-    *   对清单中的**每一个**图表占位符，依次执行以下操作：
-        1. 读取对应的原始数据文件（CSV/JSON）。
-        2. 根据 `plotting/chart_specification.md` 确定图表类型、配色方案和格式标准。
-        3. 使用 Python（matplotlib/seaborn）或等效图表生成工具，编写并执行绘图脚本。
-        4. 将生成的图片文件保存至正文占位符中指定的精确路径（即 `/mnt/user-data/workspace/patent_navigation/assets/charts/fig_X_X_name.png`）。
-    *   **⚠️ 严禁以下行为**：
-        *   只生成部分图表而跳过其余。
-        *   已有数据却以“数据不足”或“图表类型不支持”为由跳过图表生成。
-        *   生成占位图片、空白图片或纯文本占位文件替代真实图表。
-*   **B5. 图表存在性验证（阻断性检查）**：
-    *   逐一检查清单中每个图表对应的目标文件是否已在磁盘上创建成功。
-    *   使用文件系统操作确认每个文件存在且文件大小 > 0。
-    *   **若任一图表文件缺失或为空，必须返回 B4 重新生成该图表，直至全部通过。**
-    *   **验证通过前，严禁进入步骤 C。**
+正文完成后才能决定本章需要哪些图表。
 
-#### **步骤 C：提取并保存本章参考文献**
-*   **标记扫描**：扫描刚刚生成的正文 Markdown 文件，提取所有 `[citation:文献名称](URL)` 标记。
-*   **格式整理**：将这些引用整理成**纯编号列表**（从 1 开始的连续序号）。每条编号独立成行，格式为 `1. [文献名称](URL)`。
-*   **⚠️ 强约束 — 参考文献格式：**
-    *   每章参考文献文件**必须仅包含**纯净的编号列表，从 `1.` 开始连续编号。
-    *   **严禁包含任何章节标题**（如 `## 第一章 参考文献` 等）。
-    *   **严禁包含任何分组标题**（如 "中文文献"、"英文文献"、"专利文献" 等）。
-    *   **严禁包含任何说明性文字**（如 "以下为本章参考文献"、"数据来源" 等脚注）。
-    *   文件内容必须可以直接拼接，无需任何预处理即可合并。
-*   **独立保存**：将该列表以绝对路径保存，文件命名格式为 `part_XX_chapterXX_refs.md`（例如：`/mnt/user-data/workspace/patent_navigation/parts/part_01_chapter01_refs.md`）。
+*   扫描正文，确认哪些关系确实需要图表表达。
+*   五类优先布局图在相关且数据可得时优先，但不作为固定必选数量。
+*   按 `/data2/deer-flow/skills/custom/patent-navigation-report/plotting/chart_specification.md` 完成数据、JSON、图片和登记。
+*   绘图 JSON 必须包含 `chart_id`、`chart_type`、`title`、`data_source`、`data_cutoff` 和 `source_ids`；`source_ids` 必须回指 `search_log.json`，且对应检索的 `used_for` 必须包含该图表 ID。
+*   专利趋势、排名、区域、法律状态和技术分类图必须至少引用一次 `patsnap_mcp` 检索。
+*   鱼骨图使用 `/data2/deer-flow/skills/custom/patent-navigation-report/scripts/render_fishbone.py` 从结构化 JSON 渲染，不临时手写鱼骨布局。
+*   唯一配置源为 `/mnt/user-data/workspace/patent_navigation/assets/data/report_manifest.json`。每张图必须先登记 `id`、`number`、`title`、`image`、`data_file`、`data_source`，再运行：
 
-#### **步骤 D：生成并保存本章摘要**
+```bash
+python3 /data2/deer-flow/skills/custom/patent-navigation-report/scripts/render_chart_reference.py \
+  --manifest /mnt/user-data/workspace/patent_navigation/assets/data/report_manifest.json \
+  --chart-id fig_X_X
+```
 
-*   **前置条件**：必须在完成步骤 A、B、C 后执行，严禁提前。
-*   **内容来源**：仅基于当前章节正文（`part_XX_chapterXX.md`）。
-*   **摘要要求**：
-    * 长度：300–500 字（可按需调整）
-    * 内容：涵盖核心观点、关键数据、方法或结论
-    * 风格：客观、信息密度高、避免冗余
-    * ⚠️ **禁止包含章节标题**：严禁出现任何形式的章节编号、章节名称、"第X章"、`## 摘要`、`### 本章摘要` 等字眼。摘要是纯净的段落文本。
-    * ⚠️ **禁止包含图片语法**：不得包含任何 `![...](...)` Markdown 图片语法。
-    * ⚠️ **禁止包含引用标记**：不得包含 `[citation:...]` 标记。
-    * 严禁凭空编造摘要数据，必须与正文内容完全锚定。
-*   **保存路径**：将生成的摘要以绝对路径保存，文件命名格式为 `part_XX_chapterXX_abstract.md`（例如：`/mnt/user-data/workspace/patent_navigation/parts/part_01_chapter01_abstract.md`）。
+脚本输出固定为“空 alt 图片引用 + 一条含数据来源的题注”。正文不得手工再重复写图题。
+
+#### **步骤 D：提取并保存本章参考文献**
+*   从本章检索台账中整理实际使用过的公开来源、数据库和标准文献，按 `/data2/deer-flow/skills/custom/patent-navigation-report/writing_style/guidelines.md` 写成从 `1.` 开始的纯编号列表。
+*   正文不建立引用编号或内联链接；参考文献作为独立来源清单保留。
+*   保存为绝对路径 `/mnt/user-data/workspace/patent_navigation/parts/part_XX_chapterXX_refs.md`；文件只含文献条目，不含标题、分组或说明。
+
+#### **步骤 E：生成并保存本章摘要**
+
+*   在步骤 A、B、C、D 全部完成后，仅基于当前章节正文生成 300–500 字摘要。
+*   摘要只含连贯段落，不含章节标题、图片、表格、引用标记或编辑说明。
+*   保存为绝对路径 `/mnt/user-data/workspace/patent_navigation/parts/part_XX_chapterXX_abstract.md`。
 
 #### 2.2 逐章生成正文（第1章至最后章）
 
 **每次只生成一章**，不得跨章混合生成。
 
-章节顺序与内容结构由领域模块中的 `report_outline.md` 或 `template/report_template.md` 定义。生成时须严格遵循模板规定的章节编号、标题和层级，不得自行增减或调整顺序。
+章节顺序与内容结构优先由绝对路径 `/data2/deer-flow/skills/custom/patent-navigation-report/domain_knowledge/{domain_name}/report_outline.md` 定义；领域大纲为空时使用 `/data2/deer-flow/skills/custom/patent-navigation-report/template/report_template.md`。默认采用完整通用大纲，但允许以下受控调整：
+- 模板中明确标注为“可选”的章节，可根据报告类型、数据可用性和决策问题省略。
+- 可根据目标领域或报告类型增加必要的领域特色章节，例如企业诉讼专题、研发立项评价或人才匹配专题。
+- 不得仅为压缩篇幅而删除支撑核心决策链的必要章节；每次增减都应有领域边界、报告用途或数据条件上的明确理由。
+- 调整后章节编号必须连续，标题层级不得跳级，并在合并时同步更新正文与目录。
+- 合并多个章节正文时，章节之间必须插入空行，保证 Markdown 标题边界清晰。
 
 通用生成要求：
-- 每章正文不少于15,000字，核心分析章建议20,000-25,000字
-- 各章正文、参考文献、摘要三份文件均以**绝对路径**独立保存至 `/mnt/user-data/workspace/patent_navigation/parts/`，命名格式为 `part_XX_chapterXX.md`、`part_XX_chapterXX_refs.md`、`part_XX_chapterXX_abstract.md`
-- 正文中所有图片引用、数据文件引用必须使用以 `/mnt/user-data/workspace/patent_navigation/assets/` 开头的绝对路径
-- 五类默认必备图均须生成并验证；只有该类图确实没有数据支撑时才可省略
-- **标题层级**：每章正文必须以 `# 第X章 XXX`（一级标题）开头，节用 `## X.Y`（二级标题），子节用 `### X.Y.Z`（三级标题）。严禁章节标题从 `## ` 开始。
+- 必须以 `/mnt/user-data/workspace/patent_navigation/writing_budget.json` 为唯一预算依据；各章目标下限合计不得低于报告目标下限，各章门槛按该章目标下限的 60% 计算。
+- 完成单章后立即运行 `/data2/deer-flow/skills/custom/patent-navigation-report/scripts/check_writing_budget.py`；低于本章门槛时必须补充专利证据、技术分支、区域对比、主体案例、风险情景和建议。
+- 每章摘要必须为 300—500 中文字符；全文摘要必须为 3000—5000 中文字符。
+- 每章正文末尾统一设置 `## 本章小结`。
 
 
 ### 第3步：整合输出
 
-在`/mnt/user-data`工作目录下操作：
+所有合并操作必须使用绝对路径，并在 `/mnt/user-data/workspace/patent_navigation/` 下执行。
 
-合并阶段必须读取并严格执行 `merge_md/merge_protocol.md`。
+合并阶段必须读取并严格执行 `/data2/deer-flow/skills/custom/patent-navigation-report/merge_md/merge_protocol.md`。
 
 **核心原则：先分类合并（摘要 / 正文 / 参考文献）→ 生成中间汇总文件 → 再统一合并为最终报告。严禁跨步、跳过中间文件或直接拼接最终报告。**
 
-合并协议负责规定：
-- 输入文件结构与命名规范
-- 中间文件的生成规则（`/mnt/user-data/workspace/patent_navigation/merged/`）
-- 最终文件与检索记录文件的生成规则（`/mnt/user-data/workspace/patent_navigation/final/`）
-- 参考文献去重、重编号与最终报告拼接顺序
-- Word 文档转换参考命令
+执行合并前必须确认 `/mnt/user-data/workspace/patent_navigation/parts/`、`/mnt/user-data/workspace/patent_navigation/assets/`、`/mnt/user-data/workspace/patent_navigation/merged/`、`/mnt/user-data/workspace/patent_navigation/final/` 已按协议创建，并且 `/mnt/user-data/workspace/patent_navigation/writing_budget.json` 存在。执行合并后必须生成 `/mnt/user-data/outputs/report.md`、`/mnt/user-data/outputs/abstract.md`、`/mnt/user-data/outputs/refs.md` 和 `/mnt/user-data/outputs/search_strategy.xlsx`，再运行验收脚本。
 
-执行合并前必须确认 `/mnt/user-data/workspace/patent_navigation/parts/`、`assets/`、`merged/`、`final/` 已按协议创建，且 `final/search_strategy.md` 已用表格记录主要检索来源与检索式；执行合并后将 `report.md`、`abstract.md`、`refs.md`、`search_strategy.md` 和可选的 `report.docx` 复制到 `/mnt/user-data/outputs/`，再进入“评估”阶段检查输出格式是否合规。
+验收会检查 `search_log.json` 与 `search_strategy.xlsx` 一致、每章都有检索、至少有一次智慧芽 MCP 检索、专利清单无示例或占位记录，并检查图表来源可回溯。
 
 
 ## 特殊注意事项
 
-### 五类默认必备图约定
-- 五类布局图默认全部生成，并排在常规统计图之前完成。
-- 只有检索确认某类图确实没有数据支撑时才可省略；可用数据存在时不得跳过。
-- 五类图应使用真实、可追溯数据；地图缺少精确坐标时使用行政区域聚合或示意分布，不得编造点位。
-- 五类图应在相关正文附近解释其结构或空间含义，不要只重复图例或排名。
-- 某类图确实无数据时可不生成，并在检索表的“结果/备注”列简要说明。
+### 报告内容边界
+- 最终 Markdown 的结构为“报告标题 → 摘要 → 正文 → 参考文献”。
+- `report.md` 与 `abstract.md` 的第一个非空行均为报告标题，第二个非空行必须直接是 `# 摘要`。
+- 报告标题和 `# 摘要` 不得添加数字序号；章标题只保留“第一章”“第二章”等章节序号，不得再叠加 `1`、`1.`、`第一章 1` 等自动前缀。
+- 报告标题与 `# 摘要` 之间不得出现副标题、封面元数据表、关键词、项目参数、报告日期或任何说明文字。
+- `report.md` 必须实际包含全文摘要正文，不能只交付独立的 `abstract.md` 而让 `report.md` 从第一章开始。
+- Markdown 中不得出现 `# 目录`、目录链接列表或其他手写目录内容。
+- 最终交付不生成 DOCX，也不要求用户提供 DOCX。
+- 报告标题后紧接摘要。不得插入“报告说明”“生成说明”“使用说明”“数据路径”或其他解释性段落。
+- 报告正文不得出现生成步骤、脚本名、内部构建路径、校验日志、评估结果或文件复制说明。
+- 不写“按照《专利导航指南》的强制要求”“依据国标”“本章采用某分析框架”“从某框架的国标依据看”“形成某逻辑链条”“三张地图叠加”等自我说明。需要交代组织方式时，直接写读者关心的结构，例如“本章依次分析全球竞争格局、中国产业布局、浙江省协同关系和绍兴定位”。
+- 正文篇幅始终由 `/mnt/user-data/workspace/patent_navigation/writing_budget.json` 和验收器检查；正文只统计章节正文，不计标题、摘要、参考文献和图表 JSON。
 
-### 检索记录约定
-- `search_strategy.md` 用一个 Markdown 表格保存主要检索记录。
-- 每行至少列出数据库/检索源、检索用途和检索式或筛选条件；范围、时间、结果和备注有则填写，没有则写“—”。
-- 不需要拆分检索式明细章节、验证章节或复核章节。
-- 最终交付包含 `search_strategy.md`，其内容不得含账号、密码、密钥、Cookie 或其他敏感凭据。
+### 全文事实一致性
+
+以下规则适用于所有类型的专利导航，不依赖具体区域、企业或行业：
+- 同一企业、机构或区域的专利量、营收、市场份额、增速等事实，在摘要、正文、图表、结论和战略建议中必须使用同一数值和统计口径。
+- 使用金额时明确币种、年度、企业范围和合并口径；不得把集团营收、上市公司营收、业务板块营收或未来目标混用。
+- 使用区域占比时明确分母，例如“占全国”“占全省”“占本市”；摘要、正文和结论的分母必须一致。
+- 全文只使用一个数据截止日期，并在检索策略表、正文、图注、JSON 和 manifest 中保持一致。分析窗口终点与数据截止日期是两个概念。
+- 无法确认哪一个数值正确时，不得选择看起来更合理的一个继续扩写；应保留有来源支持的数值，删除无来源数值或标记“待核验”。
+- 图中和正文中的企业、区域、指标必须保持同一统计层级。不得把“全球专利量”“在华专利量”“某产品专利量”混在一起比较。
+
+### 篇幅与内容密度
+- 用户指定报告篇幅时，该篇幅是正式写作目标。开始逐章写作前必须将总目标分配到各章，并写入绝对路径 `/mnt/user-data/workspace/patent_navigation/writing_budget.json`。
+- 聚焦型报告用户要求15—20万字时，全文目标按150,000—200,000中文字符控制；综合型报告按用户要求或200,000字以上控制。
+- 验收下限统一为目标下限的 **60%**：聚焦型15万字目标对应90,000中文字符；综合型25万字目标对应150,000中文字符。
+- 各章 `body_floor_cjk` 等于本章 `body_target_min_cjk` 的60%。任何章节低于自身门槛都必须补写，不能用其他章节超额字数替代。
+- 各章目标下限合计必须不低于报告目标下限；各章门槛合计必须不低于报告验收下限。
+- 每章摘要300—500中文字符，全文摘要3000—5000中文字符。
+- 参考文献、标题、摘要、图表数据和重复内容不计入正文篇幅。
+- 专利全景、区域竞争、细分技术、企业对标、风险和机会等核心章节应配置更高字数；绪论、结论不得为凑字数扩写。
+- 章节初稿明显低于预算时，应补充可核验的分析维度，而不是增加“深度分析看”“三证据支撑”“四路径到位”等重复段落。
+
+### 禁止独立成章的内容
+- “数据来源与检索策略”“研究方法与数据质量”“研究设计与分析流程”“报告编制说明”“报告结构与使用说明”不得作为独立章节出现。
+- 检索式、数据库、时间窗口、去重和去噪口径仅作为独立检索记录保存，最终交付 `/mnt/user-data/outputs/search_strategy.xlsx`。
+- 正文如需交代数据口径，可在绪论中设置一个简短子节，通常控制在数段以内；不得复制检索式清单、质量控制流程或检索记录表。
 
 ### 专利专属约定
 - 使用**专利族**（非单个专利）作为计数单位
@@ -299,6 +344,22 @@ domain_knowledge/{domain_name}/report_outline.md
   - 「时间范围」只描述分析窗口；「数据截止」描述数据新鲜度；二者不得混用
   - 各章截止日必须一致；不得照抄规范、模板或历史报告中的静态日期示例
 - 区分申请日与公开日分析
+
+### 图表引用与单一配置源
+- 唯一配置源：`/mnt/user-data/workspace/patent_navigation/assets/data/report_manifest.json`。
+- 每个图表条目必须包含 `id`、`number`、`title`、`image`、`data_file`、`data_source`；`image` 和 `data_file` 必须为绝对路径。
+- 每个绘图 JSON 必须包含 `chart_id`、`chart_type`、`data_source`、`data_cutoff` 和非空 `source_ids`；不得把“本报告检索分析”或“本报告整理”当作来源。
+- 正文图片必须写成 `![](/mnt/user-data/workspace/patent_navigation/assets/charts/fig_X_X_name.png)`，alt 必须为空。
+- 图片下方只保留一条题注：`*图X-X 标题. 数据来源：来源*`。
+- 禁止 `![图X-X 标题](...)` 与下方题注同时重复标题；禁止在图片 alt、题注和图片内部 title 中出现重复图号描述。
+- 必须使用 `/data2/deer-flow/skills/custom/patent-navigation-report/scripts/render_chart_reference.py` 从 manifest 生成引用块。
+- 图片内部 matplotlib title 只能写描述文字，不得包含“图X-X”。
+
+### 参考文献引用
+- 正文和摘要不出现内联引用、参考链接或脚注链接。
+- `/mnt/user-data/workspace/patent_navigation/parts/part_XX_chapterXX_refs.md` 保存本章实际使用的来源，正文不需要逐项回链。
+- 最终 `/mnt/user-data/outputs/refs.md` 与各章参考文献并集一致，去重后全局重编号。
+- 参考文献必须写成 `1. [文献名称](URL或绝对文件路径)`，编号连续。
 
 ### 地理递进分析
 四级地理分析不可省略——这是专利导航报告的标志性特征：
@@ -314,91 +375,31 @@ domain_knowledge/{domain_name}/report_outline.md
 - 跨国比较政策路径差异
 - 提炼对目标区域可迁移的经验
 
-### 篇幅控制
-- 综合型报告目标：250,000中文字符
-- 单章最低不少于15，000字
-- 核心分析章（专利全景、细分领域）建议20,000-25,000字
-- 图表不计入字数
+### 正文相关内容判定
+- 专利态势、技术演进、竞争主体、区域匹配、风险、机会和战略建议属于正文核心内容。
+- 检索目的、概念体系、数据清洗流程、质量控制步骤、报告结构、阅读路径、成果包清单、文件复制说明属于过程信息，不进入正式报告。
+- 数据来源和截止日期可以用一个简洁小节说明；不要扩展成“研究设计、方法体系、分析流程、研究局限、交付物清单”等独立章节。
+- 不得用“从……深度分析看”“值得深入分析”“三证据支撑”“四路径到位”等模板句式重复解释前文。
 
 ## 评估
 
-只有当目录结构、文件命名、合并产物与最终交付文件全部符合以下范式时，才视为通过。
+目录结构、合并产物和交付规范的详细定义见 `/data2/deer-flow/skills/custom/patent-navigation-report/merge_md/merge_protocol.md`。最终交付目录只保留：
 
-### 输出范式（强制）
+- `/mnt/user-data/outputs/report.md`
+- `/mnt/user-data/outputs/abstract.md`
+- `/mnt/user-data/outputs/refs.md`
+- `/mnt/user-data/outputs/search_strategy.xlsx`
 
-所有路径必须以 `/mnt/user-data/` 为根。过程资产位于构建目录，交付目录只保留最终文件：
+### 验收命令
 
-```
-/mnt/user-data/workspace/patent_navigation/
-├── parts/                      ← 存放所有中间过程文件（逐章生成产物）
-│   ├── part_01_chapter01.md
-│   ├── part_01_chapter01_refs.md
-│   ├── part_01_chapter01_abstract.md
-│   ├── part_02_chapter02.md
-│   ├── part_02_chapter02_refs.md
-│   ├── part_02_chapter02_abstract.md
-│   ├── ...
-│   └── part_NN_chapterNN_abstract.md
-│
-├── assets/                     ← 图表与数据资源
-│   ├── charts/                 ← 图表图片文件（PNG / SVG）
-│   │   ├── fig_1_1_xxx.png
-│   │   ├── fig_1_2_xxx.png
-│   │   ├── fig_2_1_xxx.png
-│   │   └── ...
-│   │
-│   └── data/                   ← 绘图原始数据（CSV / JSON）
-│       ├── data_1_1_xxx.csv
-│       ├── data_1_2_xxx.csv
-│       ├── data_2_1_xxx.csv
-│       └── ...
-│
-├── merged/                     ← 中间合并结果（强制生成）
-│   ├── abstracts.md            ← 各章摘要整合后的全文摘要（初版）
-│   ├── body.md                 ← 所有章节正文合并结果
-│   └── references.md           ← 去重+重编号后的参考文献全集
-│
-└── final/                      ← 最终文件暂存区
-    ├── report.md               ← 最终整合报告（摘要 + 正文 + 参考文献）
-    ├── abstract.md             ← 最终润色后的全文摘要（可基于 merged/abstracts.md 再优化）
-    ├── refs.md                 ← 最终参考文献（来自 merged/references.md）
-    ├── search_strategy.md      ← 唯一检索记录文件（Markdown 表格：来源、检索式、范围与备注）
-    └── report.docx             ← 可选（pandoc 可用时）
+具体检查项由 `/data2/deer-flow/skills/custom/patent-navigation-report/scripts/validate_report_package.py` 在执行时反馈。
 
-/mnt/user-data/outputs/         ← 最终交付目录
-├── report.md
-├── abstract.md
-├── refs.md
-├── search_strategy.md
-└── report.docx                 ← 可选
+```bash
+python3 /data2/deer-flow/skills/custom/patent-navigation-report/scripts/validate_report_package.py \
+  --build-root /mnt/user-data/workspace/patent_navigation \
+  --outputs-root /mnt/user-data/outputs \
+  --budget-file /mnt/user-data/workspace/patent_navigation/writing_budget.json
 ```
 
-### 格式检查清单
+验收器失败时必须修复绝对路径、补齐低于预算的章节、完善检索台账、修正图表来源与元数据或清理正文中的方法说明；不得在失败状态下复制交付文件或转换 DOCX。
 
-- `/mnt/user-data/workspace/patent_navigation/parts/` 中每个章节必须同时存在正文、参考文献、摘要三个文件：`part_XX_chapterXX.md`、`part_XX_chapterXX_refs.md`、`part_XX_chapterXX_abstract.md`。
-- 章节编号必须连续且按两位数字命名，例如 `part_01`、`chapter01`。
-- `/mnt/user-data/workspace/patent_navigation/assets/charts/` 仅存放图表图片文件，文件名应符合 `fig_X_X_name.png` 或 `fig_X_X_name.svg`。
-- `/mnt/user-data/workspace/patent_navigation/assets/data/` 仅存放检索结果与图表原始数据，文件名应符合 `data_X_X_name.csv` 或 `data_X_X_name.json`。
-- `/mnt/user-data/workspace/patent_navigation/merged/` 必须包含且只包含合并中间产物：`abstracts.md`、`body.md`、`references.md`。
-- `/mnt/user-data/workspace/patent_navigation/final/` 必须包含 `report.md`、`abstract.md`、`refs.md`、`search_strategy.md`，以及可选的 `report.docx`。
-- `/mnt/user-data/workspace/patent_navigation/final/report.md` 必须按“摘要 → 正文 → 参考文献”的顺序组织，且不得包含临时说明、检查记录或过程性文本。
-- `/mnt/user-data/outputs/` 仅包含 `report.md`、`abstract.md`、`refs.md`、`search_strategy.md` 和可选的 `report.docx`。
-- 正文中的图表链接必须指向 `/mnt/user-data/workspace/patent_navigation/assets/charts/`。严禁出现相对路径（如 `outputs/`、`assets/`、`../` 等）。
-- **标题层级检查**：最终 `report.md` 中“摘要”、“第X章”各章节、“参考文献”必须全部使用 `# `（一级标题）；各章节内节标题必须为 `## `（二级标题），子节标题必须为 `### `（三级标题）。严禁任何章节标题从 `## ` 开始。
-- **五类必备图检查**：报告默认必须包含产业链鱼骨图、产业区域分布图、重大项目分布图、重点企业（人才）分布图和产品品牌分布图。任一类缺失时，核查是否有明确的“无数据支撑”记录；有可用数据而缺失的，判定为不合规。
-- **图表文件存在性检查**：扫描 `final/report.md` 中所有图片引用，逐一确认目标文件在磁盘上实际存在且文件大小 > 0。对于每个缺失或为空的图表文件，记录路径并标注为不合规项。
-- **检索记录检查**：`search_strategy.md` 应有一个 Markdown 表格，逐行包含数据库/检索源、检索用途、检索式或筛选条件；其他字段可写“—”。不得出现未替换的模板说明、敏感凭据或与正文不一致的数据截止日期。
-
-### 评估结果输出
-
-评估完成后，不通过的根据修改建议进行修改：
-
-```markdown
-## 格式规范检查
-
-- 检查结果：通过 / 未通过
-- 不合规项：
-  1. <如无则写“无”>
-- 修正建议：
-  1. <如无则写“无”>
-```

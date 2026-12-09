@@ -4,16 +4,26 @@
 
 ---
 
-## 1. 五类默认必备布局图
+## 1. 五类优先布局图
 
-以下五类图是每篇专利导航报告的默认必备图，并优先于常规统计图完成。只有在检索后确认某类图确实没有数据支撑时，才可省略对应图；不得因报告类型、绘图工作量或已有其他图表而跳过。
+以下五类图是布局图中的最高优先级候选，并优先于普通统计图考虑。它们不是固定必选数量；每章正文完成后，只有在本章分析需要且存在可追溯数据时才生成。没有数据支撑或不服务于章节论证时不生成。
 
 **共同数据要求**：
-- 以下字段是推荐数据集合；实际数据缺少非关键字段时，可使用已有字段生成简化图，或改用更适合现有数据的表达方式。
-- 原始数据保存为 CSV，并另存带来源、口径、时间、单位和区域编码的 JSON 元信息。
-- 每个指标尽可能回溯到 `search_strategy.md` 中的检索记录行或辅助数据来源。
+- 每张图的核心元数据为必填：`chart_id`、`chart_type`、`title`、`data_source`、`data_cutoff`、`source_ids`。
+- `source_ids` 必须引用 `/mnt/user-data/workspace/patent_navigation/search_log.json` 中存在的检索 ID，且该检索的 `used_for` 包含当前图表 ID。不得写“本报告检索分析”“本报告整理”等自指来源。
+- 每张图的完整原始数据、来源、口径、时间、单位和区域编码统一保存为 JSON，不另存 CSV。
 - 区域名称统一到同一行政层级和标准名称；说明地图边界版本或地理编码来源。
 - 所有图使用同一数据截止日期；跨年度指标注明年份口径。
+- 专利图必须标明指标是专利申请量、专利族数量、授权量、有效发明量还是其他口径；不得把不同层级的数量放在同一张图直接比较。
+- 专利趋势、排名、区域、法律状态、技术分类等专利统计图必须至少引用一次 `patsnap_mcp` 检索；公开资料提供的产业或市场数据可引用 `web_search` 检索。
+
+**统计图通用质量要求**：
+- 类别较多或名称较长时使用横向条形图，按数值降序，并在条端标数值和单位。
+- 只在类别本身有语义时使用多色；同一国家、地区或指标跨图保持同一颜色映射。
+- 一张图只回答一个核心问题。趋势、构成、排名和关系不要塞进同一坐标系。
+- 雷达图最多 8 个维度；每个 0–100 指数必须在 JSON 中给出计算定义和原始指标，不得直接手填“综合分”。
+- 决策矩阵必须写明横纵轴、分段阈值和判断方法；专家判断生成的矩阵标注“综合判断”，不能伪装成专利统计。
+- 图内 title 只写描述性名称，不包含图号和方法说明。
 
 ### 1.1 产业链鱼骨图
 
@@ -27,13 +37,25 @@
 - 每个节点应带可核验的标签；有专利数据时，可用括号或节点大小标注专利族数量、高价值专利数量或代表主体。
 
 **数据要求**：
-- `node_id`、`parent_id`、`level`、`node_name`、`chain_stage`、`technology_or_product`、`representative_entity`、`patent_family_count`、`data_year`、`source_id`。
+- 标准 JSON 至少包含 `head` 和 3–8 个 `categories`；每个类别包含 `name`、`side`（`top`/`bottom`）和非空 `items`。
+- 每个 `items` 节点至少包含 `name`；有证据时增加 `detail`、`representative_entity`、`patent_family_count`、`data_year` 和 `status`。`status` 使用 `normal`、`strength`、`gap` 或 `bottleneck`。
+- 整张图通过顶层 `source_ids` 回溯检索台账。
 - 至少覆盖上游、中游、下游三层；无法确认的节点标注“待核验”，不得虚构产业链关系。
 
 **格式标准**：
-- 节点和箭头避免交叉遮挡，文字优先横排；节点过多时按一级环节拆分或突出关键路径，不缩小到不可读。
-- 用颜色区分上游、中游、下游和支撑环节；图内 title 使用“XX产业链结构与技术支撑”，不得带图号。
+- 必须使用主骨和上下斜向刺骨，不得用三列纵向流程框冒充鱼骨图。
+- 使用 `/data2/deer-flow/skills/custom/patent-navigation-report/scripts/render_fishbone.py` 从 JSON 渲染，不临时手写图形布局。
+- 节点和箭头避免交叉遮挡，文字优先横排；单类节点超过 4 个时拆分该类别，不缩小到不可读。
+- 用状态颜色区分优势环节、短板/空白、关键卡点和一般节点；图内 title 使用“XX产业链结构与技术支撑”，不得带图号。
 - 图后必须解释主导环节、薄弱环节、关键卡点和可进入的强链/补链/延链位置。
+
+渲染命令：
+
+```bash
+python3 /data2/deer-flow/skills/custom/patent-navigation-report/scripts/render_fishbone.py \
+  --input /mnt/user-data/workspace/patent_navigation/assets/data/data_2_3_industry_chain.json \
+  --output /mnt/user-data/workspace/patent_navigation/assets/charts/fig_2_3_industry_chain.png
+```
 
 ### 1.2 产业区域分布图
 
@@ -98,11 +120,11 @@
 - 气泡大小表示专利族、产品数量或其他已定义指标；颜色表示产业链环节、品牌归属或技术方向。
 - 图后必须解释产品—品牌—专利的对应强弱、空白赛道和可能的品牌培育方向。
 
-**五类必备图使用规则**：
-- 五类图默认分别保存图片和数据文件，全部纳入报告。
-- 只有确认某类图确实没有数据支撑时，才可省略对应图；其他图仍须正常生成。
+**五类优先布局图使用规则**：
+- 五类图不是固定必选数量，正文完成后按分析需要决定是否采用。
+- 与本章论证相关且数据可得的优先布局图，应优先于普通统计图。
 - 不得为了生成某类图而虚构项目坐标、主体、品牌关系或统计值。
-- 某类图确实无数据时，可在检索表“结果/备注”列简述原因并省略；不得生成空白图或装饰性占位图。
+- 某类图没有数据或与本章论证无关时不生成，不建立空白图或装饰性占位图。
 
 ---
 
@@ -326,20 +348,22 @@
 - 图：图X-X（Figure X-X，其中第一个X为章节号）
 - 表：表X-X（Table X-X）
 - 每章内按顺序编号
+- 图表编号必须按正文首次出现顺序递增，不得为了先安排五类布局图而把图2-5放在图2-1之前；如果布局调整导致顺序变化，必须统一重编号
 
 ### ⚠️ 关键约束：编号不得进入图表图片本身
-- **"图X-X"编号仅用于 Markdown 正文中的图片引用语法和图片下方的题注（caption）中。**
+- **"图X-X"编号只写在图片下方的唯一题注（caption）中，不进入图片 alt 和图片内部 title。**
 - **生成的图表图片文件（PNG/SVG）自身的标题（title）中严禁包含"图X-X"、"图1-1"、"图2-3"等编号标签。**
 - **图表图片的 title 只能是纯描述性文字**（如"全球碳纤维专利申请量趋势"），不得带任何编号前缀。
 - **正确示例**：
   - 图片文件内的 matplotlib title：`全球碳纤维专利申请量趋势（{TIME_RANGE_START}-{TIME_RANGE_END}）`（年份取需求文档中的分析窗口，勿照抄固定样例年）
-  - Markdown 正文中的引用：`![图7-1 全球碳纤维专利申请量趋势](/mnt/user-data/workspace/patent_navigation/assets/charts/fig_7_1_trend.png)`
+  - Markdown 正文中的引用：`![](/mnt/user-data/workspace/patent_navigation/assets/charts/fig_7_1_trend.png)`
 - **错误示例**：
   - ❌ 图片文件内的 matplotlib title：`图7-1 全球碳纤维专利申请量趋势`（编号进入了图片，禁止）
   - ❌ 题注或 JSON 写死与需求无关的静态日期（必须使用需求文档中的**数据截止日期**；未指定时使用 `<current_date>`）
 
 ### 示例
-- Markdown 引用：`![图7-1 全球碳纤维专利申请量趋势](.../fig_7_1_trend.png)` — "图7-1"在 Markdown 层面
+- Markdown 引用：`![](/mnt/user-data/workspace/patent_navigation/assets/charts/fig_7_1_trend.png)`
+- 图片下方唯一题注：`*图7-1 全球碳纤维专利申请量趋势. 数据来源：智慧芽专利数据库*`
 - 图表图片内部 title：`全球碳纤维专利申请量趋势` — 纯描述性文字，无编号
 
 ---
@@ -377,8 +401,8 @@
 | 内容 | 放在哪里 | 说明 |
 |------|----------|------|
 | 图表 title（描述性标题） | 图表图片内部 | 纯描述文字，如"全球碳纤维专利申请量趋势" |
-| 图号/表号（图X-X/表X-X） | Markdown 题注中 | 编号 + 描述，如 `![图7-1 全球碳纤维专利申请量趋势](...)` |
-| 数据来源 | Markdown 题注中 | 如 `*数据来源：智慧芽专利数据库*` |
+| 图号/表号（图X-X/表X-X） | Markdown 唯一题注中 | 编号 + 描述 + 数据来源，如 `*图7-1 全球碳纤维专利申请量趋势. 数据来源：智慧芽专利数据库*` |
+| 空 alt | Markdown 图片语法中 | 固定写成 `![](绝对图片路径)`，不得重复图题 |
 | 坐标轴标签/单位 | 图表图片内部 | X/Y 轴标注 |
 
 ### 强制性标注（图表图片内部）
@@ -403,9 +427,9 @@
 
 ### 章节内结构
 1. 图表应紧跟在首次提及该图段落后放置
-2. 图表图片通过 Markdown 图片语法 `![...](path)` 引用
+2. 图表图片通过 Markdown 图片语法 `![](/mnt/user-data/workspace/patent_navigation/assets/charts/fig_X_X_name.png)` 引用，alt 必须为空
 3. **图表图片内部的 title 仅为纯描述性文字**（如"全球碳纤维专利申请量趋势"），**不得包含图号/表号**
-4. **图号/表号与题注放在 Markdown 中**，紧跟在图片语法下方，采用 `*图X-X 描述性标题。数据来源：XXX*` 格式
+4. **图号、标题和数据来源只出现在图片下方的一条题注中**，格式固定为 `*图X-X 描述性标题. 数据来源：XXX*`
 5. 每个图表后附简要解读文字
 
 ### 正文引用格式
@@ -415,13 +439,12 @@
 
 ### 图表题注格式（Markdown，在图片下方）
 ```markdown
-![图表图片引用](/mnt/user-data/workspace/patent_navigation/assets/charts/fig_7_1_trend.png)
+![](/mnt/user-data/workspace/patent_navigation/assets/charts/fig_7_1_trend.png)
 
-*图7-1 全球碳纤维专利申请量趋势。数据来源：智慧芽专利数据库，数据截止{DATA_CUTOFF}*
+*图7-1 全球碳纤维专利申请量趋势. 数据来源：智慧芽专利数据库*
 ```
-其中 `{DATA_CUTOFF}` 替换为需求文档「数据截止日期」；未指定时替换为 `<current_date>`，不要写成固定的示例日期。
 
-**注意**：上方 `![](...)` 中的 alt 文本和下方 `*...*` 中的题注均包含"图7-1"，但**图表图片文件自身的 title 不含"图7-1"**。
+题注中的编号、标题和数据来源必须来自 `/mnt/user-data/workspace/patent_navigation/assets/data/report_manifest.json`，由 `/data2/deer-flow/skills/custom/patent-navigation-report/scripts/render_chart_reference.py` 生成。
 
 ---
 
@@ -442,48 +465,38 @@
 └── ...
 ```
 
-**绘图数据文件：**
+**绘图数据文件（只保留 JSON）：**
 ```
 /mnt/user-data/workspace/patent_navigation/assets/data/
-├── data_1_1_title.csv          ← CSV格式（表格数据）
-├── data_1_1_title.json         ← JSON格式（结构化数据）
-├── data_5_1_title.csv
+├── data_1_1_title.json
+├── data_1_2_title.json
 ├── data_5_1_title.json
-└── ...
+└── report_manifest.json         ← 图片与 JSON 的对应清单
 ```
 
 ### 7.2 文件命名规范
 
 - 图表图片：`fig_X_X_brief_title.png` 或 `table_X_X_brief_title.png`
-- 数据文件：`data_X_X_brief_title.csv` + `data_X_X_brief_title.json`
+- 数据文件：`data_X_X_brief_title.json`
 - 使用英文小写和下划线
 - X_X 为图号/表号（如 fig_1_1、table_2_3）
 
 ### 7.3 正文引用格式
 
 ```markdown
-![图5-1 全球碳纤维专利申请趋势（{TIME_RANGE_START}-{TIME_RANGE_END}）](/mnt/user-data/workspace/patent_navigation/assets/charts/fig_5_1_trend.png)
+![](/mnt/user-data/workspace/patent_navigation/assets/charts/fig_5_1_trend.png)
 
-*图5-1 全球碳纤维专利申请趋势。数据来源：智慧芽专利数据库，数据截止{DATA_CUTOFF}*
-[citation:Patsnap Database](https://www.zhihuiya.com/)
+*图5-1 全球碳纤维专利申请趋势（{TIME_RANGE_START}-{TIME_RANGE_END}）. 数据来源：智慧芽专利数据库（Patsnap MCP）*
 ```
 
-**⚠️ 注意**：Markdown 的 `![...]` alt 文本和下方 `*...*` 题注中都包含"图5-1"编号，这符合规范。但**图表图片文件（fig_5_1_trend.png）内部通过 matplotlib 设置的 title 必须仅为描述性文字（可含分析窗口年份），严禁包含"图5-1"编号前缀**。即：
+**⚠️ 注意**：图号、标题和数据来源只允许出现在下方题注中。图片 alt 必须为空，不得再写 `![图5-1 ...]`。**图表图片文件内部通过 matplotlib 设置的 title 必须仅为描述性文字，严禁包含"图5-1"编号前缀**。即：
 - 图片文件内部 title：`全球碳纤维专利申请趋势（{TIME_RANGE_START}-{TIME_RANGE_END}）` ✅（年份来自需求「时间范围」）
 - 图片文件内部 title：`图5-1 全球碳纤维专利申请趋势（{TIME_RANGE_START}-{TIME_RANGE_END}）` ❌
 - 题注写死与需求无关的静态日期 ❌（须用 `{DATA_CUTOFF}` / 需求文档日期或 `<current_date>`）
 
 ### 7.4 数据文件内容要求
 
-CSV文件应包含生成图表所用的完整数据：
-```csv
-year,global,china,japan,usa
-1990,120,0,80,40
-1991,135,5,82,42
-...
-```
-
-JSON文件应包含结构化的数据和元信息：
+每张图只保存一个 JSON 文件，其中同时包含完整数据、字段定义和元信息：
 ```json
 {
   "chart_id": "fig_5_1",
@@ -491,6 +504,7 @@ JSON文件应包含结构化的数据和元信息：
   "chart_type": "line",
   "data_source": "智慧芽专利数据库",
   "data_cutoff": "{DATA_CUTOFF_ISO}",
+  "source_ids": ["S03"],
   "x_axis": "年份",
   "y_axis": "专利申请量（件）",
   "series": ["全球", "中国", "日本", "美国"],
@@ -498,6 +512,33 @@ JSON文件应包含结构化的数据和元信息：
 }
 ```
 其中 `{DATA_CUTOFF_ISO}` 替换为 `YYYY-MM-DD` 格式的实际数据截止日期；优先采用需求文档日期，未指定时使用 `<current_date>`，禁止写死规范示例日期。
+
+`/mnt/user-data/workspace/patent_navigation/assets/data/report_manifest.json` 是图表编号、标题、图片绝对路径、JSON 绝对路径和数据来源的**唯一配置源**：
+
+```json
+{
+  "figures": [
+    {
+      "id": "fig_5_1",
+      "number": "图5-1",
+      "title": "全球碳纤维专利申请趋势",
+      "image": "/mnt/user-data/workspace/patent_navigation/assets/charts/fig_5_1_trend.png",
+      "data_file": "/mnt/user-data/workspace/patent_navigation/assets/data/data_5_1_trend.json",
+      "data_source": "智慧芽专利数据库"
+    }
+  ]
+}
+```
+
+正文引用块必须由以下命令生成，不得手工分别维护 alt、题注和数据来源：
+
+```bash
+python3 /data2/deer-flow/skills/custom/patent-navigation-report/scripts/render_chart_reference.py \
+  --manifest /mnt/user-data/workspace/patent_navigation/assets/data/report_manifest.json \
+  --chart-id fig_5_1
+```
+
+目录中不得再生成同名 CSV。图表更新后必须同步更新 JSON 和 manifest。
 
 ---
 
@@ -509,8 +550,11 @@ JSON文件应包含结构化的数据和元信息：
 - [ ] **重点企业（人才）分布图**：主体类型、区域、指标和图例可读，人才信息未越界；如缺失，已确认无数据支撑
 - [ ] **产品品牌分布图**：产品—品牌—企业关系有来源，未补造品牌归属；如缺失，已确认无数据支撑
 - [ ] 图表具有描述性标题（纯描述文字，不含"图X-X"编号）
+- [ ] 正文图片 alt 为空，图号、标题和数据来源只出现在一条题注中
+- [ ] manifest 是编号、标题、图片、JSON 和数据来源的唯一配置源
+- [ ] 正文引用块由 `render_chart_reference.py` 生成，未手工重复图题
 - [ ] 坐标轴已标注单位
-- [ ] 已标注数据来源（含可点击链接）
+- [ ] 已标注数据来源名称；题注不包含 Markdown 链接或裸 URL，链接保存在检索台账和参考文献中
 - [ ] 正文中已引用图表
 - [ ] 图表附有解读文字
 - [ ] 颜色符合标准
@@ -519,7 +563,10 @@ JSON文件应包含结构化的数据和元信息：
 - [ ] 无多余的装饰性元素
 - [ ] 图号遵循编号规范（仅在 Markdown 题注中，不在图片内）
 - [ ] 图表图片已保存到 `/mnt/user-data/workspace/patent_navigation/assets/charts/`（绝对路径，非相对路径）
-- [ ] 绘图数据已保存到 `/mnt/user-data/workspace/patent_navigation/assets/data/`（绝对路径，非相对路径）
+- [ ] 绘图数据仅以 JSON 保存到 `/mnt/user-data/workspace/patent_navigation/assets/data/`（绝对路径，非相对路径）
+- [ ] 绘图 JSON 含 `chart_id`、`chart_type`、`data_source`、`data_cutoff`、`source_ids`
+- [ ] `source_ids` 均存在于 `search_log.json`，并通过 `used_for` 回指当前图表
+- [ ] `report_manifest.json` 已登记所有正文图片和对应 JSON
 - [ ] 正文中使用 `/mnt/user-data/workspace/patent_navigation/assets/charts/` 绝对路径引用图片，不存在相对路径引用
 - [ ] **中文字体配置已执行**：所有中文文本（标题、轴标签、刻度、图例）正确渲染，无方块乱码
 - [ ] **图表标题不含图号**：图片文件的 title 仅为纯描述，不含"图X-X"格式的编号
@@ -551,6 +598,7 @@ import matplotlib
 matplotlib.use('Agg')  # 非交互式后端，避免 GUI 依赖
 import matplotlib.pyplot as plt
 import matplotlib.font_manager as fm
+import os
 
 # === 中文字体配置（强制，不可省略）===
 def setup_chinese_font():
@@ -558,6 +606,22 @@ def setup_chinese_font():
     配置 matplotlib 中文字体。按优先级自动检测可用字体。
     必须调用此函数后再进行任何绘图操作。
     """
+    # 项目内字体或 PATENT_REPORT_CJK_FONT 优先，便于容器/离线环境复现。
+    font_paths = [
+        os.environ.get("PATENT_REPORT_CJK_FONT", ""),
+        "/mnt/user-data/workspace/patent_navigation/assets/fonts/NotoSansCJKsc-Regular.otf",
+        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+        "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
+    ]
+    for font_path in font_paths:
+        if font_path and os.path.isfile(font_path):
+            fm.fontManager.addfont(font_path)
+            selected_font = fm.FontProperties(fname=font_path).get_name()
+            plt.rcParams['font.sans-serif'] = [selected_font, 'DejaVu Sans']
+            plt.rcParams['font.family'] = 'sans-serif'
+            plt.rcParams['axes.unicode_minus'] = False
+            return selected_font
+
     # 按优先级检测可用中文字体
     candidate_fonts = [
         'Noto Sans CJK SC',
@@ -591,7 +655,7 @@ def setup_chinese_font():
                 "请执行: sudo apt install fonts-noto-cjk fonts-wqy-microhei"
             )
 
-    plt.rcParams['font.sans-serif'] = [selected_font]
+    plt.rcParams['font.sans-serif'] = [selected_font, 'DejaVu Sans']
     plt.rcParams['font.family'] = 'sans-serif'
     plt.rcParams['axes.unicode_minus'] = False  # 解决负号 '-' 显示为方块的问题
     plt.rcParams['mathtext.default'] = 'regular'  # 数学文本使用常规字体
@@ -611,11 +675,11 @@ FONT_NAME = setup_chinese_font()
 
 ## ⚠️ 强约束：图表生成不可跳过
 
-本文件在 SKILL.md 的**步骤 B** 中被加载执行。以下规则为强制约束，不得违反：
+本文件在 SKILL.md 的**步骤 C** 中、正文完成后被加载执行。以下规则为强制约束，不得违反：
 
-1. **已保留的占位符必须落实**：正文中每个 `![图X-X...](path)` 占位符都必须在磁盘上生成对应的真实图片文件。若数据不足，应先取消该图占位或改用可支持的图表，不得保留指向不存在文件的占位符。
+1. **已保留的占位符必须落实**：正文中每个 `![](/mnt/user-data/workspace/patent_navigation/assets/charts/...)` 引用都必须在磁盘上生成对应真实图片。若数据不足，应取消该图或改用可支持的图表，不得保留指向不存在文件的占位符。
 2. **生成后必须验证**：每生成一个图表，立即用文件系统操作确认文件存在且大小 > 0。不满足则重新生成。
-3. **验证通过前阻断后续步骤**：本章已保留的图表文件全部通过存在性验证之前，严禁进入步骤 C（参考文献提取）。没有图表占位符的章节不受此条约束。
+3. **验证通过前阻断后续步骤**：本章已插入的图表文件全部通过存在性验证之前，严禁进入步骤 D（参考文献提取）。没有采用图表的章节不受此条约束。
 4. **严禁以下借口跳过图表生成**：
    - ❌ 数据不足仍保留图表占位符，却生成空白图或虚构数据
    - ❌ 用户明确要求某类图，却用无关图表冒充
@@ -624,4 +688,5 @@ FONT_NAME = setup_chinese_font()
 5. **数据真实性**：绘图数据必须来源于专利检索结果、统计资料或可追溯的产业/项目/企业/人才/品牌数据，严禁凭空编造。
 6. **图表 title 禁止包含图号**：生成的图表图片（PNG/SVG）自身的 title 严禁包含"图X-X"、"图1-1"等编号。编号仅存在于 Markdown 题注中。违反此规则必须重新生成图表。
 7. **中文字体必须配置**：每份 Python 绘图脚本必须执行本文档第 9 节规定的字体配置代码。生成的图表中所有中文必须正确渲染，不得出现方块乱码。违反此规则必须修复字体配置后重新生成。
-8. **五类图默认必备**：产业链鱼骨图、产业区域分布图、重大项目分布图、重点企业（人才）分布图和产品品牌分布图必须优先完成。只有检索确认某类图确实没有数据支撑时才可省略；有可用数据而缺失属于不合规。
+8. **五类布局图优先但非必需**：产业链鱼骨图、产业区域分布图、重大项目分布图、重点企业（人才）分布图和产品品牌分布图是候选布局图的最高优先级。只有正文需要且数据可得时才生成；没有数据时不生成。
+9. **绘图数据仅保存 JSON**：每张图都要有可复现的 JSON 数据和 `report_manifest.json` 登记，不得用 CSV、图片文件或自然语言替代结构化数据。

@@ -31,6 +31,8 @@
 | 第二优先 | INPADOC | 欧洲专利族数据覆盖能力强 |
 | 免费替代 | USPTO、EPO Espacenet、WIPO PATENTSCOPE、CNIPA | 数据量有限，但可满足基础检索需求 |
 
+产业规模、增速、政策、企业营收和市场份额等已有统计优先通过 Web Search 获取权威公开口径；专利数据及公开资料无法提供的自建统计使用智慧芽 MCP。不得用未经检索的近似数替代正式数据。
+
 #### 数据源要求
 - 目标数据库需覆盖1亿+全球专利，以支撑全面分析
 - 必须支持专利族去重
@@ -113,19 +115,18 @@
 
 #### 2.4.6 检索记录表格
 
-每份报告建立唯一的检索记录文件：
+每份报告建立唯一的结构化检索台账：
 
 ```
-/mnt/user-data/workspace/patent_navigation/final/search_strategy.md
+/mnt/user-data/workspace/patent_navigation/search_log.json
 ```
 
-使用 `references/search_strategy_template.md`，用一个 Markdown 表格记录主要检索：
-- 每行对应一个数据库、检索主题或辅助数据检索；
-- 建议字段为序号、数据类型、数据库/检索源、检索用途、检索式或筛选条件、范围/时间和结果/备注；
-- 专利检索式保留实际执行文本，无法获得的统计量写“—”；
-- 不另设检索式明细、验证和复核章节，必要说明放在备注列。
-
-最终将 `search_strategy.md` 与报告一并交付。
+使用 `/data2/deer-flow/skills/custom/patent-navigation-report/references/search_strategy_template.md` 的 JSON 结构。规则：
+- 每章开始写作前至少登记一次该章检索。
+- 保存实际关键词、语义查询、Boolean 检索式或数据库筛选参数。
+- Web Search、智慧芽 MCP 和其他数据库都要记录工具、用途、地域、时间范围、命中数、纳入数、检索时间和对应章节/图表。
+- 每件实际纳入分析的专利逐件记录，并与检索 ID 关联。
+- 通过 `scripts/build_search_strategy_xlsx.py` 生成双工作表 Excel；验收器检查内容、章节覆盖、MCP 检索和图表来源，而不只检查文件存在。
 
 ---
 
@@ -357,9 +358,9 @@
 - 颜色强度：专利数量
 - 可视化技术焦点的演变
 
-### 4.7 五类默认必备布局图分析
+### 4.7 五类优先布局图分析
 
-五类布局图默认全部生成，只有某一类图确实没有数据支撑时才可省略。各图可按“结构—空间—主体—产品”组织导航证据：
+五类布局图是图表选择中的最高优先级候选，但不是固定必选数量。每章正文完成后，按本章分析需要和数据可得性决定是否采用，各图可按“结构—空间—主体—产品”组织导航证据：
 
 | 图形 | 核心判读 | 必须回答的问题 |
 |---|---|---|
@@ -447,10 +448,10 @@
 
 | 环节 | 质量控制要点 |
 |------|--------------|
-| 信息采集 | 查全率≥85%、查准率≥85%、来源可靠，主要数据库来源和检索式已写入 `search_strategy.md` 表格 |
+| 信息采集 | 来源可靠，必要的数据库来源和检索式按需写入检索记录 |
 | 数据处理 | 去重去噪准确、格式规范、标引准确 |
 | 专利导航分析 | 模型有效、方法恰当、结论可靠 |
-| 成果产出 | 系统性、科学性、规范性、可操作性；五类默认必备图均有可追溯数据，缺失项已确认无数据支撑 |
+| 成果产出 | 系统性、科学性、规范性、可操作性；图表统一使用 manifest 单一配置源 |
 
 ---
 
@@ -458,50 +459,45 @@
 
 ### 8.1 内容规模控制
 
-| 报告类型 | 目标字数 |
-|----------|----------|
-| 综合型专利导航报告 | 约250,000中文字符（±10%） |
-| 聚焦型报告 | 150,000 – 200,000字 |
-| 单章目标 | 15,000 – 20,000字 |
+报告篇幅以用户需求为主；用户未指定时，根据专利数据规模、技术分支数量、区域层级和决策问题数量确定。用户明确要求15—20万字时，全文目标按150,000—200,000中文字符控制，并写入 `/mnt/user-data/workspace/patent_navigation/writing_budget.json`。目标下限150,000的验收下限为60%，即90,000中文字符；目标下限250,000的验收下限为150,000中文字符。各章按自身目标下限的60%设置门槛。
 
-**内容要求**：必须具备深度分析 + 数据支撑 + 结构完整性，禁止空洞描述或重复扩写。
+**内容要求**：必须具备深度分析、数据支撑和结构完整性。章节低于预算时，应补充专利证据、技术分支、区域对比、主体案例和可执行建议，禁止使用模板化拆解或重复扩写凑字数。不得为了达到篇幅目标而混入研究方法流程、报告结构、阅读说明或成果包说明。
+
+每章完成正文后运行 `/data2/deer-flow/skills/custom/patent-navigation-report/scripts/check_writing_budget.py`。合并前由 `/data2/deer-flow/skills/custom/patent-navigation-report/scripts/validate_report_package.py` 检查各章门槛和正文总字数；任一章节低于自身门槛时必须补写后重新校验。
 
 ### 8.2 输出格式规范
 
 | 项目 | 规范 |
 |------|------|
-| 最终交付格式 | Markdown文件 + Word文件（pandoc 可用时） |
-| 文档结构 | 摘要 → 正文（各章节）→ 参考文献 |
-| 过程文件存储路径 | `/mnt/user-data/workspace/patent_navigation/parts/` 与 `merged/` |
-| 图表嵌入语法 | `![图X-X 标题](/mnt/user-data/workspace/patent_navigation/assets/charts/fig_X_X_name.png)` |
+| 最终交付格式 | Markdown + 检索记录 Excel；不生成 Word |
+| 文档结构 | 报告标题 → 摘要 → 正文（各章节）→ 参考文献 |
+| 报告内容边界 | 只保留报告内容；不得混入生成步骤、脚本路径、校验日志或交付说明 |
+| 过程文件存储路径 | `/mnt/user-data/workspace/patent_navigation/parts/` 与 `/mnt/user-data/workspace/patent_navigation/merged/` |
+| 图表嵌入语法 | `![](/mnt/user-data/workspace/patent_navigation/assets/charts/fig_X_X_name.png)`，下一行只放一个 `*图X-X 标题. 数据来源：来源*` 题注 |
 | 图表存储路径 | `/mnt/user-data/workspace/patent_navigation/assets/charts/` |
-| 数据文件存储路径 | `/mnt/user-data/workspace/patent_navigation/assets/data/`（CSV或JSON格式） |
-| 检索记录文件 | `/mnt/user-data/workspace/patent_navigation/final/search_strategy.md`，内容为一个检索记录表，最终复制到交付目录 |
-| 最终交付路径 | `/mnt/user-data/outputs/`（仅放 report.md、abstract.md、refs.md、search_strategy.md、可选 report.docx） |
+| 绘图数据文件 | `/mnt/user-data/workspace/patent_navigation/assets/data/*.json`，并用 `report_manifest.json` 登记 |
+| 检索记录文件 | `/mnt/user-data/workspace/patent_navigation/search_log.json` 为源台账；`/mnt/user-data/outputs/search_strategy.xlsx` 只含“检索策略”“专利清单”两个工作表并与其一致 |
+| 最终交付路径 | `/mnt/user-data/outputs/`，仅放 `report.md`、`abstract.md`、`refs.md`、`search_strategy.xlsx` |
 
 ### 8.3 参考文献规范
 
-**正文引用**：必须使用可点击Markdown链接
-
-```
-[citation:来源名称](URL)
-```
+**正文引用**：不出现内联引用、Markdown 链接或脚注链接。来源保留在检索台账、图表 JSON 和独立参考文献清单中。
 
 **参考文献列表格式**：
 
 ```
-1. [文献标题](URL)
-2. [文献标题](URL)
+1. [文献标题](URL或绝对文件路径)
+2. [文献标题](URL或绝对文件路径)
 ```
 
-**要求**：每条文献应优先包含可访问的有效URL。对于确有URL的文献（如在线数据库、网页文章），必须提供完整可访问链接；对于不存在线上版本的文献（如内部政策文件、纸质出版物），可使用 `1. 文献名称` 纯文本格式。
+**要求**：各章参考文献来自本章实际使用的公开来源、数据库和标准文献；最终参考文献为各章并集去重后的独立清单。URL 文献提供可访问链接，没有线上版本的资料提供绝对文件路径。
 
 ### 8.4 图表命名规范
 
 | 类型 | 命名规则 | 示例 |
 |------|----------|------|
 | 图表文件 | `fig_章节号_序号_语义名称.png` | `fig_3_1_patent_trend.png` |
-| 数据文件 | `data_章节号_序号_语义名称.csv` | `data_3_1_patent_trend.csv` |
+| 数据文件 | `data_章节号_序号_语义名称.json` | `data_3_1_patent_trend.json` |
 
-**强制约束**：正文中的图片路径必须与实际文件路径完全一致。
+**强制约束**：正文图片必须使用 `/mnt/user-data/workspace/patent_navigation/assets/charts/` 下的绝对路径；图表编号、标题、图片路径、JSON 路径和数据来源统一取自 `/mnt/user-data/workspace/patent_navigation/assets/data/report_manifest.json`。
 
